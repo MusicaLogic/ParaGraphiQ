@@ -9,17 +9,19 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+namespace ParaGraphiQ{
+
 //==============================================================================
 PGQ_VSTAudioProcessor::PGQ_VSTAudioProcessor()
 #ifndef JucePlugin_PreferredChannelConfigurations
-     : AudioProcessor (BusesProperties()
-                     #if ! JucePlugin_IsMidiEffect
-                      #if ! JucePlugin_IsSynth
-                       .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
-                      #endif
-                       .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
-                     #endif
-                       )
+: AudioProcessor (BusesProperties()
+#if ! JucePlugin_IsMidiEffect
+#if ! JucePlugin_IsSynth
+                  .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
+#endif
+                  .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
+#endif
+                  )
 #endif
 {
 }
@@ -36,29 +38,29 @@ const juce::String PGQ_VSTAudioProcessor::getName() const
 
 bool PGQ_VSTAudioProcessor::acceptsMidi() const
 {
-   #if JucePlugin_WantsMidiInput
+#if JucePlugin_WantsMidiInput
     return true;
-   #else
+#else
     return false;
-   #endif
+#endif
 }
 
 bool PGQ_VSTAudioProcessor::producesMidi() const
 {
-   #if JucePlugin_ProducesMidiOutput
+#if JucePlugin_ProducesMidiOutput
     return true;
-   #else
+#else
     return false;
-   #endif
+#endif
 }
 
 bool PGQ_VSTAudioProcessor::isMidiEffect() const
 {
-   #if JucePlugin_IsMidiEffect
+#if JucePlugin_IsMidiEffect
     return true;
-   #else
+#else
     return false;
-   #endif
+#endif
 }
 
 double PGQ_VSTAudioProcessor::getTailLengthSeconds() const
@@ -69,7 +71,7 @@ double PGQ_VSTAudioProcessor::getTailLengthSeconds() const
 int PGQ_VSTAudioProcessor::getNumPrograms()
 {
     return 1;   // NB: some hosts don't cope very well if you tell them there are 0 programs,
-                // so this should be at least 1, even if you're not really implementing programs.
+    // so this should be at least 1, even if you're not really implementing programs.
 }
 
 int PGQ_VSTAudioProcessor::getCurrentProgram()
@@ -100,7 +102,7 @@ void PGQ_VSTAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBloc
     
     inputSpectrumAnalyzer.setSampleRate(sampleRate);
     outputSpectrumAnalyzer.setSampleRate(sampleRate);
-
+    
     inputSpectrumAnalyzer.reset();
     outputSpectrumAnalyzer.reset();
 }
@@ -114,26 +116,26 @@ void PGQ_VSTAudioProcessor::releaseResources()
 #ifndef JucePlugin_PreferredChannelConfigurations
 bool PGQ_VSTAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
-  #if JucePlugin_IsMidiEffect
+#if JucePlugin_IsMidiEffect
     juce::ignoreUnused (layouts);
     return true;
-  #else
+#else
     // This is the place where you check if the layout is supported.
     // In this template code we only support mono or stereo.
     // Some plugin hosts, such as certain GarageBand versions, will only
     // load plugins that support stereo bus layouts.
     if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::mono()
-     && layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
+        && layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
         return false;
-
+    
     // This checks if the input layout matches the output layout
-   #if ! JucePlugin_IsSynth
+#if ! JucePlugin_IsSynth
     if (layouts.getMainOutputChannelSet() != layouts.getMainInputChannelSet())
         return false;
-   #endif
-
+#endif
+    
     return true;
-  #endif
+#endif
 }
 #endif
 
@@ -142,7 +144,7 @@ void PGQ_VSTAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
     juce::ScopedNoDenormals noDenormals;
     auto totalNumInputChannels  = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
-
+    
     // In case we have more outputs than inputs, this code clears any output
     // channels that didn't contain input data, (because these aren't
     // guaranteed to be empty - they may contain garbage).
@@ -151,7 +153,7 @@ void PGQ_VSTAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
     // this code if your algorithm always overwrites all the output channels.
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear (i, 0, buffer.getNumSamples());
-
+    
     // This is the place where you'd normally do the guts of your plugin's
     // audio processing...
     // Make sure to reset the state if your inner loop is processing
@@ -159,42 +161,42 @@ void PGQ_VSTAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
     // Alternatively, you can process the samples with the channels
     // interleaved by keeping the same state.
     const auto numSamples =
-            static_cast<std::size_t>(buffer.getNumSamples());
+    static_cast<std::size_t>(buffer.getNumSamples());
     const auto numChannels =
-            std::min(
-                static_cast<std::size_t>(buffer.getNumChannels()),
-                NumChannels);
+    std::min(
+             static_cast<std::size_t>(buffer.getNumChannels()),
+             NumChannels);
     
     // TODO: analyze sum of left and right channels
     // TODO: both in input and output
     
     // analyze input spectrum before processing
     inputSpectrumAnalyzer.processBlock(
-        buffer.getReadPointer(0),
-        buffer.getNumSamples());
+                                       buffer.getReadPointer(0),
+                                       buffer.getNumSamples());
     
     for (int channel = 0; channel < numChannels; ++channel)
     {
         graphicEQ_[channel].process(
-                    buffer.getWritePointer(
-                        static_cast<int>(channel)),
-                    numSamples);
+                        buffer.getWritePointer(
+                                   static_cast<int>(channel)),
+                                    numSamples);
     }
     
     // analyze output spectrum after processing
     outputSpectrumAnalyzer.processBlock(
-        buffer.getReadPointer(0),
-        buffer.getNumSamples());
+                                        buffer.getReadPointer(0),
+                                        buffer.getNumSamples());
     
     // ============================================================
     // MAKE LATEST DATA AVAILABLE TO GUI
     // ============================================================
-
+    
     spectrumData.publishInput(
-        inputSpectrumAnalyzer.getSpectrum());
-
+                              inputSpectrumAnalyzer.getSpectrum());
+    
     spectrumData.publishOutput(
-        outputSpectrumAnalyzer.getSpectrum());
+                               outputSpectrumAnalyzer.getSpectrum());
 }
 
 //==============================================================================
@@ -216,20 +218,20 @@ void PGQ_VSTAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
     // as intermediaries to make it easy to save and load complex data.
     juce::ValueTree state("EQState");
     state.setProperty(
-        "version",
-        1,
-        nullptr);
-
+                      "version",
+                      1,
+                      nullptr);
+    
     for (std::size_t i = 0;
          i < EQState::NumBands;
          ++i)
     {
         state.setProperty(
-            "gain_" + juce::String(i),
-            eqState.gains[i],
-            nullptr);
+                          "gain_" + juce::String(i),
+                          eqState.gains[i],
+                          nullptr);
     }
-
+    
     if (auto xml = state.createXml())
         copyXmlToBinary(*xml, destData);
 }
@@ -239,32 +241,32 @@ void PGQ_VSTAudioProcessor::setStateInformation (const void* data, int sizeInByt
     // You should use this method to restore your parameters from this memory block,
     // whose contents will have been created by the getStateInformation() call.
     auto xml = getXmlFromBinary(
-        data,
-        sizeInBytes);
+                                data,
+                                sizeInBytes);
     // just to examine if version is the correct one in the future,
     // if we need to update what we save
-//    const int version =
-//        xml->getIntAttribute("version", 1);
-
+    //    const int version =
+    //        xml->getIntAttribute("version", 1);
+    
     if (xml == nullptr)
         return;
-
+    
     if (!xml->hasTagName("EQState"))
         return;
-
+    
     EQState newState;
-
+    
     for (std::size_t i = 0;
          i < EQState::NumBands;
          ++i)
     {
         newState.gains[i] =
-            static_cast<float>(
-                xml->getDoubleAttribute(
-                    "gain_" + juce::String(i),
-                    0.0));
+        static_cast<float>(
+                           xml->getDoubleAttribute(
+                                                   "gain_" + juce::String(i),
+                                                   0.0));
     }
-
+    
     setEQState(newState);
 }
 
@@ -292,21 +294,21 @@ void PGQ_VSTAudioProcessor::setGains(const GraphicEQ::Gains& gains){
 float PGQ_VSTAudioProcessor::getGain(std::size_t band) const{
     if (band >= GraphicEQ::NumBands)
         return 0.0f;
-
+    
     return graphicEQ_[0].getGain(band);
 }
 
 GraphicEQ::Gains PGQ_VSTAudioProcessor::getGains() const
 {
     GraphicEQ::Gains gains{};
-
+    
     for (std::size_t i = 0;
          i < GraphicEQ::NumBands;
          ++i)
     {
         gains[i] = eqState.gains[i];
     }
-
+    
     return gains;
 }
 
@@ -316,10 +318,10 @@ EQState PGQ_VSTAudioProcessor::getEQState() const
 }
 
 void PGQ_VSTAudioProcessor::setEQState(
-    const EQState& state)
+                                       const EQState& state)
 {
     eqState = state;
-
+    
     for (auto& eq : graphicEQ_)
         eq.setGains(eqState.gains);
     
@@ -327,9 +329,11 @@ void PGQ_VSTAudioProcessor::setEQState(
     sendChangeMessage();
 }
 
+}
+
 //==============================================================================
 // This creates new instances of the plugin..
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new PGQ_VSTAudioProcessor();
+    return new ParaGraphiQ::PGQ_VSTAudioProcessor();
 }

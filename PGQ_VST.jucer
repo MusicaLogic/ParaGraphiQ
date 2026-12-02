@@ -2,7 +2,7 @@
 
 <JUCERPROJECT id="ZH0vcI" name="PGQ_VST" projectType="audioplug" useAppConfig="0"
               addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" pluginVST3Category="EQ"
-              pluginAAXCategory="1">
+              pluginAAXCategory="1" companyName="MusicaLogic">
   <MAINGROUP id="fXeYlj" name="PGQ_VST">
     <GROUP id="{DCF75D76-39FB-0F38-B5CE-04E0E80ACFBA}" name="Source">
       <GROUP id="{616F43E9-B062-F181-1F56-3672276778F2}" name="State">
@@ -61,8 +61,10 @@
   <EXPORTFORMATS>
     <XCODE_MAC targetFolder="Builds/MacOSX" microphonePermissionNeeded="1">
       <CONFIGURATIONS>
-        <CONFIGURATION isDebug="1" name="Debug" targetName="PGQ_VST"/>
-        <CONFIGURATION isDebug="0" name="Release" targetName="PGQ_VST"/>
+        <CONFIGURATION isDebug="1" name="Debug" targetName="ParaGraphiQ" macOSDeploymentTarget="12.0"
+                       osxCompatibility="12.0 SDK"/>
+        <CONFIGURATION isDebug="0" name="Release" targetName="ParaGraphiQ" macOSDeploymentTarget="12.0"
+                       osxCompatibility="12.0 SDK"/>
       </CONFIGURATIONS>
       <MODULEPATHS>
         <MODULEPATH id="juce_audio_basics" path="../../../JUCE/modules"/>

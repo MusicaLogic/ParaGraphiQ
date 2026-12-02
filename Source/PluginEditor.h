@@ -14,30 +14,32 @@
 #include "UI/TouchBand.h"
 #include "UI/BandSelector.h"
 
+namespace ParaGraphiQ{
+
 //==============================================================================
 /**
-*/
+ */
 class PGQ_VSTAudioProcessorEditor  : public juce::AudioProcessorEditor,
-                                        public juce::ChangeListener
+public juce::ChangeListener
 {
-public:
+    public:
     static constexpr int numBands = 31;
     
     PGQ_VSTAudioProcessorEditor (PGQ_VSTAudioProcessor&);
     ~PGQ_VSTAudioProcessorEditor() override;
-
+    
     //==============================================================================
     void paint (juce::Graphics&) override;
     void resized() override;
     
     void setInteractionMode(
-        EQDrawingArea::InteractionMode newMode);
-
+                            EQDrawingArea::InteractionMode newMode);
+    
     EQDrawingArea::InteractionMode getInteractionMode() const noexcept
     {
         return interactionMode;
     }
-
+    
     const std::array<float, numBands>& getGains() const noexcept
     {
         return gains;
@@ -45,8 +47,8 @@ public:
     
     // listen to processor for loading saved states
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
-
-private:
+    
+    private:
     // This reference is provided as a quick way for your editor to
     // access the processor object that created it.
     PGQ_VSTAudioProcessor& audioProcessor;
@@ -54,59 +56,61 @@ private:
     //==============================================================
     // UI components
     //==============================================================
-
+    
     EQDrawingArea eqDrawingArea;
-
+    
     TouchBand smoothnessBand {
         TouchBand::Direction::UpOnly
     };
-
+    
     TouchBand gainBand {
         TouchBand::Direction::UpDown
     };
-
+    
     BandSelector bandSelector;
     
     juce::TextButton resetButton;
     void configure_resetButton();
     const VisualStyle::ColorSet& colourSet = VisualStyle::Palette::green;
     
-
-
+    
+    
     //==============================================================
     // EQ state
     //==============================================================
-
+    
     int selectedBand = 15;
-
+    
     std::array<float, numBands> gains {};
     std::array<float, numBands> gainsAtGestureStart {};
     float gainAtGestureStart = 0.0f;
     
     EQDrawingArea::InteractionMode interactionMode =
-            EQDrawingArea::InteractionMode::drawing;
+    EQDrawingArea::InteractionMode::drawing;
     
     // UI communication
     void setupCallbacks();
-
+    
     void setSelectedBand(int band);
-
+    
     //==============================================================
     // Interaction
     //==============================================================
-
+    
     void handleSmoothnessGesture(float amount);
     void applySmoothness(
-        std::array<float, numBands>& targetGains,
-        int centreBand,
-        float amount);
-
+                         std::array<float, numBands>& targetGains,
+                         int centreBand,
+                         float amount);
+    
     void handleGainGesture(float amount);
     
     void resetEQ();
-
+    
     // DSP bridge
     void updateDSP();
-
+    
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PGQ_VSTAudioProcessorEditor)
 };
+
+}
